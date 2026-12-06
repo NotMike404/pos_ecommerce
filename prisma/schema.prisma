@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN
+  CAJERO
+  CLIENTE
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA_QR
+}
+
+enum EstadoVentaPos {
+  ABIERTA
+  COMPLETADA
+  CANCELADA
+}
+
+enum OrigenOrden {
+  WEB
+  REDES_SOCIALES
+}
+
+enum EstadoOrden {
+  PENDIENTE
+  PAGADO
+  EN_CAMINO
+  ENTREGADO
+  CANCELADO
+}
+
+enum EstadoCaja {
+  ABIERTA
+  CERRADA
+}
+
+model Usuario {
+  id            String   @id @default(uuid())
+  nombre        String
+  correo        String   @unique
+  contrasena    String
+  rol           Rol      @default(CLIENTE)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  direcciones   Direccion[]
+  cajasAbiertas Caja[]
+  ventasPos     VentaPos[]
+  carrito       Carrito?
+  ordenes       Orden[]
+
+  @@map("usuarios")
+}
+
+model Direccion {
+  id          String  @id @default(uuid())
+  usuarioId   String  @map("usuario_id")
+  etiqueta    String
+  calle       String
+  referencia  String?
+  telefono    String
+  esPrincipal Boolean @default(false) @map("es_principal")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("direcciones")
+}
+
+model Categoria {
+  id          String   @id @default(uuid())
+  nombre      String   @unique
+  descripcion String?
+  creadoEn    DateTime @default(now()) @map("creado_en")
+
+  productos Producto[]
+
+  @@map("categorias")
+}
+
+model Producto {
+  id            String   @id @default(uuid())
+  categoriaId   String   @map("categoria_id")
+  codigoSku     String   @unique @map("codigo_sku")
+  nombre        String
+  descripcion   String?
+  costoCompra   Decimal  @map("costo_compra") @db.Decimal(10, 2)
+  precioVenta   Decimal  @map("precio_venta") @db.Decimal(10, 2)
+  stock         Int      @default(0)
+  activo        Boolean  @default(true)
+  creadoEn      DateTime @default(now()) @map("creado_en")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  categoria        Categoria         @relation(fields: [categoriaId], references: [id])
+  detalleVentasPos DetalleVentaPos[]
+  detalleCarritos  DetalleCarrito[]
+  detalleOrdenes   DetalleOrden[]
+
+  @@map("productos")
+}
+
+model Caja {
+  id                String     @id @default(uuid())
+  abiertaPorId      String     @map("abierta_por_id")
+  fechaApertura     DateTime   @default(now()) @map("fecha_apertura")
+  montoInicial      Decimal    @map("monto_inicial") @db.Decimal(10, 2)
+  fechaCierre       DateTime?  @map("fecha_cierre")
+  efectivoReportado Decimal?   @map("efectivo_reportado") @db.Decimal(10, 2)
+  efectivoEsperado  Decimal?   @map("efectivo_esperado") @db.Decimal(10, 2)
+  diferencia        Decimal?   @db.Decimal(10, 2)
+  estado            EstadoCaja @default(ABIERTA)
+
+  abiertaPor Usuario    @relation(fields: [abiertaPorId], references: [id])
+  ventasPos  VentaPos[]
+
+  @@map("cajas")
+}
+
+model VentaPos {
+  id          String         @id @default(uuid())
+  numeroVenta String         @unique @map("numero_venta")
+  cajaId      String         @map("caja_id")
+  cajeroId    String         @map("cajero_id")
+  metodoPago  MetodoPago?    @map("metodo_pago")
+  total       Decimal        @default(0) @db.Decimal(10, 2)
+  estado      EstadoVentaPos @default(ABIERTA)
+  creadoEn    DateTime       @default(now()) @map("creado_en")
+
+  caja   Caja              @relation(fields: [cajaId], references: [id])
+  cajero Usuario           @relation(fields: [cajeroId], references: [id])
+  items  DetalleVentaPos[]
+
+  @@map("ventas_pos")
+}
+
+model DetalleVentaPos {
+  id             String  @id @default(uuid())
+  ventaPosId     String  @map("venta_pos_id")
+  productoId     String  @map("producto_id")
+  cantidad       Int
+  precioUnitario Decimal @map("precio_unitario") @db.Decimal(10, 2)
+  costoUnitario  Decimal @map("costo_unitario") @db.Decimal(10, 2)
+  subtotal       Decimal @db.Decimal(10, 2)
+
+  ventaPos VentaPos @relation(fields: [ventaPosId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@unique([ventaPosId, productoId])
+  @@map("detalle_ventas_pos")
+}
+
+model Carrito {
+  id            String   @id @default(uuid())
+  usuarioId     String   @unique @map("usuario_id")
+  actualizadoEn DateTime @updatedAt @map("actualizado_en")
+
+  usuario Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  items   DetalleCarrito[]
+
+  @@map("carritos")
+}
+
+model DetalleCarrito {
+  id         String @id @default(uuid())
+  carritoId  String @map("carrito_id")
+  productoId String @map("producto_id")
+  cantidad   Int
+
+  carrito  Carrito  @relation(fields: [carritoId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@unique([carritoId, productoId])
+  @@map("detalle_carritos")
+}
+
+model Orden {
+  id              String      @id @default(uuid())
+  numeroOrden     String      @unique @map("numero_orden")
+  clienteId       String?     @map("cliente_id")
+  nombreCliente   String      @map("nombre_cliente")
+  telefonoCliente String      @map("telefono_cliente")
+  direccionEnvio  String      @map("direccion_envio")
+  referenciaEnvio String?     @map("referencia_envio")
+  origen          OrigenOrden @default(WEB)
+  estado          EstadoOrden @default(PENDIENTE)
+  total           Decimal     @db.Decimal(10, 2)
+  creadoEn        DateTime    @default(now()) @map("creado_en")
+  actualizadoEn   DateTime    @updatedAt @map("actualizado_en")
+
+  cliente Usuario?       @relation(fields: [clienteId], references: [id])
+  items   DetalleOrden[]
+
+  @@map("ordenes")
+}
+
+model DetalleOrden {
+  id             String  @id @default(uuid())
+  ordenId        String  @map("orden_id")
+  productoId     String  @map("producto_id")
+  cantidad       Int
+  precioUnitario Decimal @map("precio_unitario") @db.Decimal(10, 2)
+  costoUnitario  Decimal @map("costo_unitario") @db.Decimal(10, 2)
+  subtotal       Decimal @db.Decimal(10, 2)
+
+  orden    Orden    @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@map("detalle_ordenes")
+}
