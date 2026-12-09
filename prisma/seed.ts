@@ -1,7 +1,14 @@
-import { PrismaClient, Rol } from '@prisma/client';
+import { PrismaClient, Rol } from '../generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-const prisma = new PrismaClient();
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL no está definida');
+}
+const adapter = new PrismaPg({ connectionString: databaseUrl });
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log('Iniciando seed de datos...');
@@ -10,34 +17,34 @@ async function main() {
 
   // 1. Usuarios
   const admin = await prisma.usuario.upsert({
-    where: { correo: 'admin@tienda.com' },
+    where: { email: 'admin@tienda.com' },
     update: {},
     create: {
       nombre: 'Dueño Admin',
-      correo: 'admin@tienda.com',
-      contrasena: passwordHash,
+      email: 'admin@tienda.com',
+      password: passwordHash,
       rol: Rol.ADMIN,
     },
   });
 
   const cajero = await prisma.usuario.upsert({
-    where: { correo: 'cajero@tienda.com' },
+    where: { email: 'cajero@tienda.com' },
     update: {},
     create: {
       nombre: 'Carlos Cajero',
-      correo: 'cajero@tienda.com',
-      contrasena: passwordHash,
+      email: 'cajero@tienda.com',
+      password: passwordHash,
       rol: Rol.CAJERO,
     },
   });
 
   const cliente = await prisma.usuario.upsert({
-    where: { correo: 'cliente@tienda.com' },
+    where: { email: 'cliente@tienda.com' },
     update: {},
     create: {
       nombre: 'Ana Cliente',
-      correo: 'cliente@tienda.com',
-      contrasena: passwordHash,
+      email: 'cliente@tienda.com',
+      password: passwordHash,
       rol: Rol.CLIENTE,
     },
   });
@@ -127,9 +134,9 @@ async function main() {
   }
 
   console.log('Seed completado:', {
-    admin: admin.correo,
-    cajero: cajero.correo,
-    cliente: cliente.correo,
+    admin: admin.email,
+    cajero: cajero.email,
+    cliente: cliente.email,
   });
 }
 

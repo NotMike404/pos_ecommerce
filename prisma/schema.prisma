@@ -1,10 +1,11 @@
 generator client {
-  provider = "prisma-client-js"
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  importFileExtension = ""
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Rol {
@@ -46,8 +47,8 @@ enum EstadoCaja {
 model Usuario {
   id            String   @id @default(uuid())
   nombre        String
-  correo        String   @unique
-  contrasena    String
+  email         String   @unique
+  password      String
   rol           Rol      @default(CLIENTE)
   activo        Boolean  @default(true)
   creadoEn      DateTime @default(now()) @map("creado_en")
