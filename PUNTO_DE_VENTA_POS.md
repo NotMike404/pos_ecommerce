@@ -14,12 +14,16 @@ El POS permite que un cajero abra una caja, registre productos, cobre una venta 
 - Descuento del inventario y cambio de estado de la venta a `COMPLETADA` dentro de una transacción. Si el stock no alcanza al cobrar, la operación se rechaza.
 - Consulta de ventas completadas por fecha con formato `YYYY-MM-DD`.
 - Protección de las operaciones POS con JWT y autorización del rol CAJERO.
+- Cierre de caja por el cajero que la abrió o por ADMIN. El efectivo esperado se calcula como monto inicial más ventas completadas pagadas en efectivo; tarjeta y transferencia/QR no se suman al cajón.
+- Conciliación de efectivo reportado contra el esperado; la diferencia se guarda como `reportado - esperado` (positiva si sobra, negativa si falta).
+- No se permite pagar ventas de una caja cerrada.
 
 ## Rutas relacionadas
 
 | Método y ruta | Función |
 |---|---|
 | `POST /pos/cajas` | Abre una caja para el cajero autenticado. |
+| `PATCH /pos/cajas/{cajaId}/cerrar` | Cierra y concilia una caja; recibe `efectivoReportado`. |
 | `POST /pos/ventas` | Crea una venta y recibe `cajaId`, obtenido de `POST /pos/cajas`. |
 | `POST /pos/ventas/{ventaPosId}/items` | Agrega un producto. `ventaPosId` es el ID principal devuelto por `POST /pos/ventas`; `productoId` corresponde a un producto del catálogo. |
 | `POST /pos/ventas/{ventaPosId}/pagar` | Cobra la misma venta, usando el ID principal de la venta, no el ID de una línea de detalle. |

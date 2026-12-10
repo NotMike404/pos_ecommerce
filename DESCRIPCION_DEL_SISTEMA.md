@@ -20,6 +20,7 @@ API REST para gestionar catálogo, inventario y ventas de mostrador y en línea.
 - El catálogo público lista productos activos con stock disponible; el carrito y la confirmación vuelven a validar inventario.
 - Operaciones de creación, actualización y desactivación de productos protegidas para ADMIN.
 - Flujo POS para CAJERO: apertura de caja, ventas con productos, cobro y descuento transaccional de inventario.
+- Cierre de caja por CAJERO propietario o ADMIN, con conciliación del efectivo contado frente al esperado.
 - Consulta de ventas POS completadas por fecha.
 - Carrito para CLIENTE autenticado y creación transaccional de pedidos en línea.
 - Cola de pedidos de tienda y redes sociales, con cambios de estado para ADMIN y CAJERO.
@@ -35,7 +36,7 @@ src/
 ├── orders/     # Cola de pedidos, pedidos de redes y estados logísticos
 ├── prisma/     # Conexión compartida con PostgreSQL
 ├── products/  # Consulta y administración del catálogo
-├── pos/       # Caja, ventas de mostrador, cobro e inventario
+├── pos/       # Caja, ventas, cobro, inventario y conciliación
 ├── users/     # Búsqueda y creación de usuarios
 ├── app.module.ts
 └── main.ts     # Arranque de la API y configuración de Swagger
@@ -61,9 +62,10 @@ Todos se guardan en la tabla `usuarios`; el campo `rol` distingue el tipo de cue
 ## Documentación relacionada
 
 - [Identidad, roles y catálogo](./IDENTIDAD_ROLES_Y_CATALOGO.md): rutas, autenticación, permisos y comportamiento del catálogo.
-- [Modelo de datos](./MODELO_DE_DATOS.md): tablas, campos principales, relaciones y decisiones del esquema.
+- [Modelo de datos](./MODELO_DE_DATOS.md): las 11 tablas, sus campos y el diagrama entidad-relación.
 - [Punto de Venta (POS)](./PUNTO_DE_VENTA_POS.md): flujo de caja, ventas y pruebas registradas.
 - [Tienda en Línea, Sincronización y Logística](./TIENDA_EN_LINEA_SINCRONIZACION_LOGISTICA.md): carrito, inventario compartido y gestión de pedidos.
+- [Cierre de Caja, Despliegue y Demo](./CIERRE_CAJA_DESPLIEGUE.md): conciliación, seed de demostración y configuración de Render.
 
 ## Configuración y ejecución
 

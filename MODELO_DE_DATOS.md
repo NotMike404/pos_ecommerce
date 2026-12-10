@@ -1,6 +1,120 @@
 # Modelo de datos
 
-El esquema Prisma define 11 tablas relacionales para usuarios, direcciones, catálogo, inventario, ventas POS, carritos, órdenes y caja. Este documento describe el modelo; tener una tabla en la base no significa que el endpoint o flujo de negocio asociado ya esté implementado.
+El esquema Prisma define 11 tablas relacionales para usuarios, direcciones, catálogo, inventario, ventas POS, carritos, órdenes y caja.
+
+## Diagrama entidad-relación
+
+```mermaid
+erDiagram
+  USUARIOS {
+    uuid id PK
+    string nombre
+    string email UK
+    string password
+    enum rol
+    boolean activo
+  }
+  DIRECCIONES {
+    uuid id PK
+    uuid usuario_id FK
+    string etiqueta
+    string calle
+    string referencia
+    string telefono
+    boolean es_principal
+  }
+  CATEGORIAS {
+    uuid id PK
+    string nombre UK
+    string descripcion
+    datetime creado_en
+  }
+  PRODUCTOS {
+    uuid id PK
+    uuid categoria_id FK
+    string codigo_sku UK
+    string nombre
+    decimal costo_compra
+    decimal precio_venta
+    int stock
+    boolean activo
+  }
+  CAJAS {
+    uuid id PK
+    uuid abierta_por_id FK
+    datetime fecha_apertura
+    decimal monto_inicial
+    datetime fecha_cierre
+    decimal efectivo_reportado
+    decimal efectivo_esperado
+    decimal diferencia
+    enum estado
+  }
+  VENTAS_POS {
+    uuid id PK
+    string numero_venta UK
+    uuid caja_id FK
+    uuid cajero_id FK
+    enum metodo_pago
+    decimal total
+    enum estado
+    datetime creado_en
+  }
+  DETALLE_VENTAS_POS {
+    uuid id PK
+    uuid venta_pos_id FK
+    uuid producto_id FK
+    int cantidad
+    decimal precio_unitario
+    decimal costo_unitario
+    decimal subtotal
+  }
+  CARRITOS {
+    uuid id PK
+    uuid usuario_id FK, UK
+    datetime actualizado_en
+  }
+  DETALLE_CARRITOS {
+    uuid id PK
+    uuid carrito_id FK
+    uuid producto_id FK
+    int cantidad
+  }
+  ORDENES {
+    uuid id PK
+    string numero_orden UK
+    uuid cliente_id FK
+    string nombre_cliente
+    string telefono_cliente
+    string direccion_envio
+    string referencia_envio
+    enum origen
+    enum estado
+    decimal total
+  }
+  DETALLE_ORDENES {
+    uuid id PK
+    uuid orden_id FK
+    uuid producto_id FK
+    int cantidad
+    decimal precio_unitario
+    decimal costo_unitario
+    decimal subtotal
+  }
+  USUARIOS ||--o{ DIRECCIONES : registra
+  CATEGORIAS ||--o{ PRODUCTOS : agrupa
+  USUARIOS ||--o{ CAJAS : abre
+  CAJAS ||--o{ VENTAS_POS : contiene
+  USUARIOS ||--o{ VENTAS_POS : registra
+  VENTAS_POS ||--|{ DETALLE_VENTAS_POS : incluye
+  PRODUCTOS ||--o{ DETALLE_VENTAS_POS : vendido
+  USUARIOS ||--o| CARRITOS : tiene
+  CARRITOS ||--o{ DETALLE_CARRITOS : contiene
+  PRODUCTOS ||--o{ DETALLE_CARRITOS : agregado
+  USUARIOS o|--o{ ORDENES : realiza
+  ORDENES ||--|{ DETALLE_ORDENES : incluye
+  PRODUCTOS ||--o{ DETALLE_ORDENES : solicitado
+```
 
 ## Conceptos del modelo
 
@@ -24,7 +138,7 @@ El esquema Prisma define 11 tablas relacionales para usuarios, direcciones, cat�
 
 ### POS y caja
 
-5. **`cajas`**: registra quién abrió la caja, fecha de apertura, monto inicial, cierre, efectivo reportado, efectivo esperado, diferencia y estado.
+5. **`cajas`**: registra quién abrió la caja, fecha de apertura, monto inicial, cierre, efectivo reportado, efectivo esperado, diferencia y estado. El efectivo esperado suma el monto inicial y las ventas POS completadas pagadas en efectivo.
 6. **`ventas_pos`**: representa una venta de mostrador, con número único, caja, cajero, método de pago, total, estado y fecha.
 7. **`detalle_ventas_pos`**: registra los productos de cada venta, cantidades, precio unitario, costo unitario y subtotal. Guarda el precio y costo de ese momento para conservar el historial si el producto cambia después.
 
@@ -60,4 +174,4 @@ El esquema Prisma define 11 tablas relacionales para usuarios, direcciones, cat�
 
 ## Módulos de aplicación
 
-El esquema incluye tablas para POS, caja, carritos y órdenes. La aplicación cuenta con módulos de autenticación, usuarios y catálogo de productos; los flujos de POS, e-commerce, logística y caja están pendientes de desarrollo.
+La aplicación organiza autenticación, usuarios, catálogo, POS, carrito y pedidos en módulos NestJS. El stock centralizado en `productos` es compartido por los flujos de mostrador y tienda web.

@@ -46,3 +46,11 @@ No se permite cancelar pedidos que ya estén `EN_CAMINO`.
 ## Verificación de compilación
 
 `npm run build` terminó correctamente después de implementar las rutas de carrito, checkout y pedidos.
+
+## Pruebas funcionales registradas
+
+- El cliente consultó un carrito inicialmente vacío, agregó 2 cables USB-C y comprobó que aparecieran en `GET /cart`.
+- `POST /cart/checkout` creó una orden web en estado `PENDIENTE`, con total `240` por productos y datos de dirección/referencia.
+- El stock del cable bajó de `30` a `28` en `GET /products`; el carrito quedó vacío después del checkout.
+- La orden apareció en `GET /orders` y recorrió `PENDIENTE` → `PAGADO` → `EN_CAMINO` → `ENTREGADO`.
+- Un pedido de redes se creó como `PAGADO`; al cancelarlo, el stock del cable volvió a `28`.
