@@ -6,9 +6,11 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './products/products.module';
 import { PosModule } from './pos/pos.module';
+import { CartModule } from './cart/cart.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
-  imports: [PrismaModule, UsersModule, AuthModule, ProductsModule, PosModule],
+  imports: [PrismaModule, UsersModule, AuthModule, ProductsModule, PosModule, CartModule, OrdersModule],
   controllers: [AppController],
   providers: [AppService],
 })

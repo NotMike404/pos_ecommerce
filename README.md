@@ -1,22 +1,24 @@
 # POS & E-commerce
 
-API REST para un negocio que unifica el catálogo y el inventario de mostrador y de la tienda en línea. El proyecto está construido con NestJS, Prisma y PostgreSQL.
+API REST para gestionar el catálogo, el inventario y las ventas de mostrador y en línea de un negocio. El proyecto está construido con NestJS, Prisma y PostgreSQL.
 
-## Funciones del sistema
+## Funcionalidades
 
-- Login con Passport y JWT para usuarios ADMIN, CAJERO y CLIENTE.
-- Registro público de clientes y creación de cuentas internas por ADMIN.
-- Catálogo público con filtro por categoría.
-- Creación, actualización y desactivación de productos, restringidas a ADMIN.
-- Documentación interactiva en Swagger.
-
-El esquema de datos también contempla POS, caja, carritos y órdenes; esos flujos todavía están pendientes de implementación.
+- Autenticación con Passport y JWT para ADMIN, CAJERO y CLIENTE; registro público de clientes y creación de cuentas internas por ADMIN.
+- Catálogo público que oculta productos agotados y administración de productos restringida a ADMIN.
+- POS de mostrador: apertura de caja, registro de ventas, cobro y actualización transaccional del stock.
+- Carrito para clientes autenticados y confirmación de pedidos en línea con verificación transaccional del stock.
+- Cola de pedidos web y de redes sociales, con estados para su seguimiento logístico.
+- Total de pedido calculado únicamente con productos; el sistema no calcula costos de envío.
+- Consulta de ventas POS por fecha y documentación de la API en Swagger.
 
 ## Documentación
 
 - [Descripción del sistema](./DESCRIPCION_DEL_SISTEMA.md)
 - [Identidad, roles y catálogo](./IDENTIDAD_ROLES_Y_CATALOGO.md)
 - [Modelo de datos](./MODELO_DE_DATOS.md)
+- [Punto de Venta (POS)](./PUNTO_DE_VENTA_POS.md)
+- [Tienda en Línea, Sincronización y Logística](./TIENDA_EN_LINEA_SINCRONIZACION_LOGISTICA.md)
 
 ## Requisitos para ejecutar localmente
 
@@ -51,6 +53,6 @@ npm run start:compiled
 
 `npm run start:dev` sirve para desarrollar con recarga al guardar. `npm run start:compiled` ejecuta `prebuild`, compila el proyecto y luego inicia el código compilado.
 
-## Base de datos y despliegue
+## Base de datos
 
-La base de datos de desarrollo es PostgreSQL local. El destino de producción definido para el proyecto es una API en Render conectada a PostgreSQL administrado en Supabase; el despliegue todavía está pendiente.
+La base de datos de desarrollo es PostgreSQL local.

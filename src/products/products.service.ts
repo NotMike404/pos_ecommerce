@@ -21,8 +21,8 @@ export class ProductsService {
 
   async listarProductos(categoriaId?: string) {
     const filtro = categoriaId
-      ? { activo: true, categoriaId }
-      : { activo: true };
+      ? { activo: true, categoriaId, stock: { gt: 0 } }
+      : { activo: true, stock: { gt: 0 } };
 
     return this.prisma.producto.findMany({
       where: filtro,

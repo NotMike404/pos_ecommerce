@@ -47,13 +47,13 @@ Por eso, una petición sin token válido obtiene `401 Unauthorized`; un usuario 
 | `POST /auth/login` | Público | Valida credenciales y devuelve un JWT. |
 | `POST /auth/register` | Público | Registra un cliente activo. |
 | `POST /auth/internal-accounts` | ADMIN con JWT | Crea una cuenta ADMIN o CAJERO. |
-| `GET /products` | Público | Lista productos activos; acepta `categoriaId`. |
+| `GET /products` | Público | Lista productos activos con stock mayor que cero; acepta `categoriaId`. |
 | `GET /products/:id` | Público | Busca un producto activo por su ID. |
 | `POST /products` | ADMIN con JWT | Crea un producto conectado a una categoría existente. |
 | `PUT /products/:id` | ADMIN con JWT | Actualiza un producto. |
 | `DELETE /products/:id` | ADMIN con JWT | Desactiva un producto. |
 
-El catálogo público selecciona SKU, nombre, descripción, precio de venta, stock y categoría; no devuelve `costoCompra`. Las rutas administrativas pueden manejar el costo de compra.
+El catálogo público selecciona SKU, nombre, descripción, precio de venta, stock y categoría; no devuelve `costoCompra`. El listado oculta productos con stock cero. Aunque la consulta por ID puede mostrar un producto activo agotado, el carrito impide agregar unidades que excedan el stock y el checkout vuelve a validar el inventario antes de confirmar. Las rutas administrativas pueden manejar el costo de compra.
 
 El borrado del catálogo es lógico: `DELETE` cambia `activo` a `false`, y las consultas públicas filtran los productos activos. Así se conserva el registro en vez de borrarlo de la base. No hay una ruta para listar productos inactivos ni un endpoint separado para reactivarlos. El service acepta el campo `activo` opcional al actualizar, pero el controller y Swagger todavía no documentan ese campo; por eso la reactivación no forma parte de la API documentada actualmente.
 

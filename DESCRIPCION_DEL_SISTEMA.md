@@ -1,6 +1,6 @@
 # Descripción del sistema
 
-API REST para un negocio que unifica catálogo e inventario de tienda física y comercio electrónico. Está construida con NestJS, Prisma y PostgreSQL.
+API REST para gestionar catálogo, inventario y ventas de mostrador y en línea. Está construida con NestJS, Prisma y PostgreSQL.
 
 ## Tecnologías
 
@@ -10,27 +10,32 @@ API REST para un negocio que unifica catálogo e inventario de tienda física y 
 - **Passport y JWT:** autenticación y protección de rutas.
 - **Swagger/OpenAPI:** documentación interactiva disponible localmente en `http://localhost:3000/api`.
 
-## Estado actual
-
-Actualmente están implementados:
+## Funcionalidades
 
 - Conexión de Prisma a PostgreSQL.
 - Cuentas con roles ADMIN, CAJERO y CLIENTE.
 - Inicio de sesión, registro público de clientes y creación de cuentas internas por ADMIN.
 - Protección de rutas mediante JWT y verificación del rol ADMIN.
 - Catálogo público con filtro por categoría y búsqueda por ID.
+- El catálogo público lista productos activos con stock disponible; el carrito y la confirmación vuelven a validar inventario.
 - Operaciones de creación, actualización y desactivación de productos protegidas para ADMIN.
+- Flujo POS para CAJERO: apertura de caja, ventas con productos, cobro y descuento transaccional de inventario.
+- Consulta de ventas POS completadas por fecha.
+- Carrito para CLIENTE autenticado y creación transaccional de pedidos en línea.
+- Cola de pedidos de tienda y redes sociales, con cambios de estado para ADMIN y CAJERO.
+- Los pedidos registran dirección y referencias; el total incluye productos y excluye costos de envío.
 - Documentación Swagger de las rutas disponibles.
 
-El esquema Prisma también define tablas para cajas, ventas POS, carritos y órdenes. Esos flujos de negocio todavía están pendientes de implementar; tener sus tablas no significa que ya existan sus endpoints.
-
-## Módulos actuales
+## Módulos
 
 ```text
 src/
 ├── auth/       # Login, registro, estrategias Passport y guard de ADMIN
+├── cart/       # Carrito de cliente y confirmación de pedidos web
+├── orders/     # Cola de pedidos, pedidos de redes y estados logísticos
 ├── prisma/     # Conexión compartida con PostgreSQL
 ├── products/  # Consulta y administración del catálogo
+├── pos/       # Caja, ventas de mostrador, cobro e inventario
 ├── users/     # Búsqueda y creación de usuarios
 ├── app.module.ts
 └── main.ts     # Arranque de la API y configuración de Swagger
@@ -41,7 +46,7 @@ Los módulos de aplicación siguen una organización sencilla: el controller rec
 ## Roles y cuentas
 
 - **ADMIN:** crea cuentas internas y administra productos.
-- **CAJERO:** cuenta interna; el flujo de ventas POS está pendiente.
+- **CAJERO:** cuenta interna autorizada para operar el flujo POS.
 - **CLIENTE:** puede registrarse públicamente y queda activo.
 
 Todos se guardan en la tabla `usuarios`; el campo `rol` distingue el tipo de cuenta. El registro público siempre asigna CLIENTE. Crear una cuenta ADMIN o CAJERO requiere un JWT válido de un ADMIN.
@@ -57,6 +62,8 @@ Todos se guardan en la tabla `usuarios`; el campo `rol` distingue el tipo de cue
 
 - [Identidad, roles y catálogo](./IDENTIDAD_ROLES_Y_CATALOGO.md): rutas, autenticación, permisos y comportamiento del catálogo.
 - [Modelo de datos](./MODELO_DE_DATOS.md): tablas, campos principales, relaciones y decisiones del esquema.
+- [Punto de Venta (POS)](./PUNTO_DE_VENTA_POS.md): flujo de caja, ventas y pruebas registradas.
+- [Tienda en Línea, Sincronización y Logística](./TIENDA_EN_LINEA_SINCRONIZACION_LOGISTICA.md): carrito, inventario compartido y gestión de pedidos.
 
 ## Configuración y ejecución
 
@@ -73,5 +80,3 @@ Para compilar e iniciar la versión compilada en local:
 ```bash
 npm run start:compiled
 ```
-
-El despliegue final indicado para el proyecto es la API en Render y PostgreSQL administrado en Supabase; esa etapa todavía está pendiente.
