@@ -1,8 +1,24 @@
-import { PrismaClient, Rol } from '../generated/prisma/client';
+import {
+  EstadoCaja,
+  EstadoOrden,
+  MetodoPago,
+  OrigenOrden,
+  PrismaClient,
+  Rol,
+} from '../generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 
+function getSeedPassword(): string {
+  const seedPassword = process.env.SEED_TEST_PASSWORD;
+  if (!seedPassword || seedPassword.length < 12) {
+    throw new Error('SEED_TEST_PASSWORD debe tener al menos 12 caracteres');
+  }
+  return seedPassword;
+}
+
+const seedPassword = getSeedPassword();
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   throw new Error('DATABASE_URL no está definida');
@@ -13,7 +29,7 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log('Iniciando seed de datos...');
 
-  const passwordHash = await bcrypt.hash('123456', 10);
+  const passwordHash = await bcrypt.hash(seedPassword, 10);
 
   // 1. Usuarios
   const admin = await prisma.usuario.upsert({
@@ -133,6 +149,169 @@ async function main() {
     });
   }
 
+  const cajaDemoId = 'c0a00000-0000-4000-8000-000000000001';
+  const fechaAperturaDemo = new Date(Date.now() - 48 * 60 * 60 * 1000);
+  const fechaCierreDemo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  await prisma.caja.upsert({
+    where: { id: cajaDemoId },
+    update: {},
+    create: {
+      id: cajaDemoId,
+      abiertaPorId: cajero.id,
+      fechaApertura: fechaAperturaDemo,
+      montoInicial: 500,
+      fechaCierre: fechaCierreDemo,
+      efectivoReportado: 620,
+      efectivoEsperado: 620,
+      diferencia: 0,
+      estado: EstadoCaja.CERRADA,
+    },
+  });
+
+  const numeroVentaDemo = 'POS-DEMO-001';
+  const ventaDemoExiste = await prisma.ventaPos.findUnique({
+    where: { numeroVenta: numeroVentaDemo },
+  });
+
+  if (!ventaDemoExiste) {
+    const cable = await prisma.producto.findUnique({
+      where: { codigoSku: 'ELEC-002' },
+    });
+
+    if (!cable) {
+      throw new Error('No se encontró ELEC-002 para la venta demo');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const decremento = await tx.producto.updateMany({
+        where: { id: cable.id, activo: true, stock: { gte: 1 } },
+        data: { stock: { decrement: 1 } },
+      });
+
+      if (decremento.count !== 1) {
+        throw new Error('Stock insuficiente para crear la venta demo');
+      }
+
+      await tx.ventaPos.create({
+        data: {
+          numeroVenta: numeroVentaDemo,
+          cajaId: cajaDemoId,
+          cajeroId: cajero.id,
+          metodoPago: MetodoPago.EFECTIVO,
+          total: cable.precioVenta,
+          estado: 'COMPLETADA',
+          creadoEn: new Date(Date.now() - 36 * 60 * 60 * 1000),
+          items: {
+            create: [
+              {
+                productoId: cable.id,
+                cantidad: 1,
+                precioUnitario: cable.precioVenta,
+                costoUnitario: cable.costoCompra,
+                subtotal: cable.precioVenta,
+              },
+            ],
+          },
+        },
+      });
+    });
+  }
+
+  const pedidosDemo = [
+    {
+      numeroOrden: 'WEB-DEMO-PENDIENTE',
+      clienteId: cliente.id,
+      nombreCliente: cliente.nombre,
+      origen: OrigenOrden.WEB,
+      estado: EstadoOrden.PENDIENTE,
+      codigoSku: 'ROPA-001',
+      horasAtras: 6,
+    },
+    {
+      numeroOrden: 'REDES-DEMO-PAGADO',
+      clienteId: null,
+      nombreCliente: 'Cliente de redes demo',
+      origen: OrigenOrden.REDES_SOCIALES,
+      estado: EstadoOrden.PAGADO,
+      codigoSku: 'ELEC-001',
+      horasAtras: 12,
+    },
+    {
+      numeroOrden: 'WEB-DEMO-EN-CAMINO',
+      clienteId: cliente.id,
+      nombreCliente: cliente.nombre,
+      origen: OrigenOrden.WEB,
+      estado: EstadoOrden.EN_CAMINO,
+      codigoSku: 'ROPA-002',
+      horasAtras: 24,
+    },
+    {
+      numeroOrden: 'WEB-DEMO-ENTREGADO',
+      clienteId: cliente.id,
+      nombreCliente: cliente.nombre,
+      origen: OrigenOrden.WEB,
+      estado: EstadoOrden.ENTREGADO,
+      codigoSku: 'ELEC-002',
+      horasAtras: 36,
+    },
+  ];
+
+  for (const pedido of pedidosDemo) {
+    const pedidoExiste = await prisma.orden.findUnique({
+      where: { numeroOrden: pedido.numeroOrden },
+    });
+
+    if (pedidoExiste) {
+      continue;
+    }
+
+    const producto = await prisma.producto.findUnique({
+      where: { codigoSku: pedido.codigoSku },
+    });
+
+    if (!producto) {
+      throw new Error(`No se encontró ${pedido.codigoSku} para el pedido demo`);
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const decremento = await tx.producto.updateMany({
+        where: { id: producto.id, activo: true, stock: { gte: 1 } },
+        data: { stock: { decrement: 1 } },
+      });
+
+      if (decremento.count !== 1) {
+        throw new Error(`Stock insuficiente para crear ${pedido.numeroOrden}`);
+      }
+
+      await tx.orden.create({
+        data: {
+          numeroOrden: pedido.numeroOrden,
+          clienteId: pedido.clienteId,
+          nombreCliente: pedido.nombreCliente,
+          telefonoCliente: '5550000000',
+          direccionEnvio: 'Dirección de demostración',
+          referenciaEnvio: 'Pedido de prueba',
+          origen: pedido.origen,
+          estado: pedido.estado,
+          total: producto.precioVenta,
+          creadoEn: new Date(Date.now() - pedido.horasAtras * 60 * 60 * 1000),
+          items: {
+            create: [
+              {
+                productoId: producto.id,
+                cantidad: 1,
+                precioUnitario: producto.precioVenta,
+                costoUnitario: producto.costoCompra,
+                subtotal: producto.precioVenta,
+              },
+            ],
+          },
+        },
+      });
+    });
+  }
+
   console.log('Seed completado:', {
     admin: admin.email,
     cajero: cajero.email,
@@ -140,11 +319,9 @@ async function main() {
   });
 }
 
-main()
-  .catch((e) => {
-    console.error('Error en seed:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch((e) => {
+  console.error('Error en seed:', e);
+  process.exitCode = 1;
+}).finally(async () => {
+  await prisma.$disconnect();
+});

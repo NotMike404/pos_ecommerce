@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -10,16 +11,21 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
-import { MetodoPago } from '../../generated/prisma/client';
+import { MetodoPago, Rol } from '../../generated/prisma/client';
 import { CajeroGuard } from '../auth/guards/cajero.guard';
+import { OperadorGuard } from '../auth/guards/operador.guard';
 import { PosService } from './pos.service';
 
 type SolicitudConUsuario = {
-  user: { id: string };
+  user: { id: string; rol: Rol };
 };
 
 type DatosAperturaCaja = {
   montoInicial: number;
+};
+
+type DatosCierreCaja = {
+  efectivoReportado: number;
 };
 
 type DatosNuevaVenta = {
@@ -58,6 +64,36 @@ export class PosController {
     return this.posService.abrirCaja(
       solicitud.user.id,
       datos.montoInicial,
+    );
+  }
+
+  @UseGuards(AuthGuard('jwt'), OperadorGuard)
+  @ApiBearerAuth()
+  @Patch('cajas/:cajaId/cerrar')
+  @ApiParam({ name: 'cajaId', type: String })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        efectivoReportado: {
+          type: 'number',
+          example: 500,
+          description: 'Efectivo contado físicamente al cerrar la caja.',
+        },
+      },
+      required: ['efectivoReportado'],
+    },
+  })
+  cerrarCaja(
+    @Param('cajaId') cajaId: string,
+    @Body() datos: DatosCierreCaja,
+    @Req() solicitud: SolicitudConUsuario,
+  ) {
+    return this.posService.cerrarCaja(
+      cajaId,
+      solicitud.user.id,
+      solicitud.user.rol,
+      datos.efectivoReportado,
     );
   }
 

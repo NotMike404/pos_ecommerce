@@ -1,7 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'node:crypto';
-import { MetodoPago } from '../../generated/prisma/client';
+import { MetodoPago, Prisma, Rol } from '../../generated/prisma/client';
 
 @Injectable()
 export class PosService {
@@ -19,6 +25,70 @@ export class PosService {
         abiertaPorId,
         montoInicial,
       },
+    });
+  }
+
+  async cerrarCaja(
+    cajaId: string,
+    usuarioId: string,
+    rol: Rol,
+    efectivoReportado: number,
+  ) {
+    if (!Number.isFinite(efectivoReportado) || efectivoReportado < 0) {
+      throw new BadRequestException(
+        'El efectivo reportado debe ser un número válido y no negativo.',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const caja = await tx.caja.findFirst({
+        where: { id: cajaId, estado: 'ABIERTA' },
+      });
+
+      if (!caja) {
+        throw new NotFoundException('No se encontró una caja abierta.');
+      }
+
+      if (rol === Rol.CAJERO && caja.abiertaPorId !== usuarioId) {
+        throw new ForbiddenException('Solo puedes cerrar tu propia caja.');
+      }
+
+      const fechaCierre = new Date();
+      const ventasEnEfectivo = await tx.ventaPos.aggregate({
+        where: {
+          cajaId,
+          estado: 'COMPLETADA',
+          metodoPago: MetodoPago.EFECTIVO,
+          creadoEn: {
+            gte: caja.fechaApertura,
+            lte: fechaCierre,
+          },
+        },
+        _sum: { total: true },
+      });
+
+      const efectivoEsperado = caja.montoInicial.add(
+        ventasEnEfectivo._sum.total ?? 0,
+      );
+      const diferencia = new Prisma.Decimal(efectivoReportado).minus(
+        efectivoEsperado,
+      );
+      const resultado = await tx.caja.updateMany({
+        where: { id: cajaId, estado: 'ABIERTA' },
+        data: {
+          estado: 'CERRADA',
+          fechaCierre,
+          efectivoReportado,
+          efectivoEsperado,
+          diferencia,
+        },
+      });
+
+      if (resultado.count !== 1) {
+        throw new ConflictException('La caja ya fue cerrada; vuelve a consultarla.');
+      }
+
+      return tx.caja.findUnique({ where: { id: cajaId } });
     });
   }
 
@@ -129,7 +199,12 @@ export class PosService {
 
     return this.prisma.$transaction(async (tx) => {
       const venta = await tx.ventaPos.findFirst({
-        where: { id: ventaPosId, cajeroId, estado: 'ABIERTA' },
+        where: {
+          id: ventaPosId,
+          cajeroId,
+          estado: 'ABIERTA',
+          caja: { is: { estado: 'ABIERTA' } },
+        },
         include: { items: true },
       });
 
