@@ -18,6 +18,15 @@ import { ProductsService, type NuevoProducto } from './products.service';
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  @ApiOperation({
+    summary: 'Listar categorías',
+    description: 'Devuelve las categorías disponibles para consultar y filtrar productos.',
+  })
+  @Get('categories')
+  listarCategorias() {
+    return this.productsService.listarCategorias();
+  }
+
   @ApiQuery({
     name: 'categoriaId',
     required: false,

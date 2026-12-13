@@ -43,8 +43,11 @@ export class OrdersService {
         throw new NotFoundException('No se encontró el pedido.');
       }
 
-      if (rol === Rol.CAJERO && orden.origen !== OrigenOrden.WEB) {
-        throw new NotFoundException('No se encontró el pedido web.');
+      if (
+        (rol === Rol.CAJERO && orden.origen !== OrigenOrden.WEB) ||
+        (rol === Rol.ADMIN && orden.origen !== OrigenOrden.REDES_SOCIALES)
+      ) {
+        throw new NotFoundException('No se encontrÃ³ un pedido de tu Ã¡rea.');
       }
 
       const transiciones: Record<EstadoOrden, EstadoOrden[]> = {
