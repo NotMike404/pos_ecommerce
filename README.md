@@ -60,9 +60,9 @@ npm run start:compiled
 
 ## Despliegue
 
-`render.yaml` configura el servicio de API en Render. El proceso de inicio aplica las migraciones Prisma y el hook inicial siembra los datos de demostración una vez. La compilación incluye dependencias de desarrollo porque Nest CLI, Prisma CLI y TSX se usan durante la compilación y el seed.
+El servicio de API se creó manualmente desde el Dashboard de Render. Para esta configuración, el comando de compilación es `npm ci --include=dev && npm run build` y el de inicio es `npm run start:prod`. La compilación incluye dependencias de desarrollo porque Nest CLI, Prisma CLI y TSX se usan durante la compilación y el seed.
 
-Configura `DATABASE_URL` con la conexión de PostgreSQL de Supabase y define `SEED_TEST_PASSWORD` como secreto en Render. Render genera `JWT_SECRET`. No pegues ni subas esos valores al repositorio.
+Configura `DATABASE_URL` con la conexión de PostgreSQL de Neon y define `SEED_TEST_PASSWORD` y `JWT_SECRET` como variables privadas en Render. No pegues ni subas esos valores al repositorio. Las migraciones de Prisma deben ejecutarse conscientemente contra la base y rama correctas; el seed no se ejecuta automáticamente desde la configuración manual.
 
 El servicio publica Swagger en la ruta `/api` de la URL asignada por Render. Las cuentas de demostración creadas por el seed son `admin@tienda.com`, `cajero@tienda.com` y `cliente@tienda.com`; las tres usan la contraseña indicada por `SEED_TEST_PASSWORD`. No escribas la contraseña real en este README.
 

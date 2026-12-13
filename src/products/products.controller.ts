@@ -10,7 +10,7 @@ import {
   Delete,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { AdminGuard } from '../auth/guards/admin.guard';
 import { ProductsService, type NuevoProducto } from './products.service';
 
@@ -24,17 +24,29 @@ export class ProductsController {
     type: String,
     description: 'Filtra los productos por el ID de las categorías',
   })
+  @ApiOperation({
+    summary: 'Listar productos',
+    description: 'Devuelve el catálogo de productos y permite filtrar por categoría.',
+  })
   @Get()
   listarProductos(@Query('categoriaId') categoriaId?: string) {
     return this.productsService.listarProductos(categoriaId);
   }
 
+  @ApiOperation({
+    summary: 'Consultar un producto',
+    description: 'Devuelve los datos del producto identificado por su ID.',
+  })
   @Get(':id')
     obtenerProducto(@Param('id') id: string) {
     return this.productsService.obtenerProductoPorId(id);
   }
   
     @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Crear producto',
+    description: 'Registra un producto nuevo. Requiere autenticación de administrador.',
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -65,6 +77,10 @@ export class ProductsController {
   }
 
     @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Actualizar producto',
+    description: 'Actualiza los datos del producto indicado. Requiere administrador.',
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -97,6 +113,10 @@ export class ProductsController {
   }
 
     @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Desactivar producto',
+    description: 'Desactiva el producto indicado sin borrarlo físicamente. Requiere administrador.',
+  })
   @UseGuards(AuthGuard('jwt'), AdminGuard)
   @Delete(':id')
   desactivarProducto(@Param('id') id: string) {

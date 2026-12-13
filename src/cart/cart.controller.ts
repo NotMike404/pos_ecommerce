@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { ClienteGuard } from '../auth/guards/cliente.guard';
 import { CartService } from './cart.service';
 
@@ -26,6 +26,10 @@ export class CartController {
 
   @UseGuards(AuthGuard('jwt'), ClienteGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Consultar mi carrito',
+    description: 'Devuelve los productos y cantidades del carrito del cliente autenticado.',
+  })
   @Get()
   obtenerCarrito(@Req() solicitud: SolicitudConUsuario) {
     return this.cartService.obtenerCarrito(solicitud.user.id);
@@ -33,6 +37,10 @@ export class CartController {
 
   @UseGuards(AuthGuard('jwt'), ClienteGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Agregar producto al carrito',
+    description: 'Agrega una cantidad de un producto activo al carrito del cliente.',
+  })
   @Post('items')
   @ApiBody({
     schema: {
@@ -57,6 +65,10 @@ export class CartController {
 
   @UseGuards(AuthGuard('jwt'), ClienteGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Confirmar pedido desde el carrito',
+    description: 'Crea una orden con los productos del carrito y los datos de envío.',
+  })
   @Post('checkout')
   @ApiBody({
     schema: {

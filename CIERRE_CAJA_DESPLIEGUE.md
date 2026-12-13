@@ -24,17 +24,17 @@ Los registros usan claves únicas para poder volver a ejecutar el seed sin dupli
 
 El seed no precarga carritos: el carrito de cada cliente se crea al consultar `GET /cart` y se vacía al confirmar una orden.
 
-## Render y Supabase
+## Render y Neon
 
-`render.yaml` describe el servicio Node de Render:
+El servicio Node se creó manualmente desde el Dashboard de Render; no usa Blueprint ni `render.yaml`:
 
 - `npm ci --include=dev && npm run build` instala también las herramientas de compilación.
-- El comando de inicio ejecuta `npx prisma migrate deploy` y después inicia NestJS.
-- El hook del primer despliegue ejecuta `npm run db:seed`.
-- `DATABASE_URL` y `SEED_TEST_PASSWORD` se configuran como secretos en Render; Render genera `JWT_SECRET`.
+- `npm run start:prod` inicia NestJS.
+- `DATABASE_URL`, `JWT_SECRET` y `SEED_TEST_PASSWORD` se configuran como variables privadas en Render.
+- Las migraciones deben ejecutarse conscientemente contra el proyecto y la rama correctos de Neon. El seed no se ejecuta automáticamente.
 - Swagger se publica en `/api` bajo el dominio asignado al servicio.
 
-El archivo de entorno local está excluido de Git. No copies credenciales de Supabase, Render ni contraseñas de demostración en archivos versionados.
+El archivo de entorno local está excluido de Git. No copies credenciales de Neon, Render ni contraseñas de demostración en archivos versionados.
 
 ## Diagrama entidad-relación
 

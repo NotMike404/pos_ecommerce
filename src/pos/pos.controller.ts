@@ -10,10 +10,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { MetodoPago, Rol } from '../../generated/prisma/client';
 import { CajeroGuard } from '../auth/guards/cajero.guard';
-import { OperadorGuard } from '../auth/guards/operador.guard';
 import { PosService } from './pos.service';
 
 type SolicitudConUsuario = {
@@ -47,6 +46,10 @@ export class PosController {
 
   @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Abrir caja',
+    description: 'Abre una caja con el monto inicial indicado para el cajero autenticado.',
+  })
   @Post('cajas')
   @ApiBody({
     schema: {
@@ -67,8 +70,12 @@ export class PosController {
     );
   }
 
-  @UseGuards(AuthGuard('jwt'), OperadorGuard)
+  @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cerrar caja',
+    description: 'Cierra una caja y calcula el efectivo esperado y la diferencia.',
+  })
   @Patch('cajas/:cajaId/cerrar')
   @ApiParam({ name: 'cajaId', type: String })
   @ApiBody({
@@ -99,6 +106,10 @@ export class PosController {
 
   @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Crear venta POS',
+    description: 'Inicia una venta asociada a una caja abierta del cajero.',
+  })
   @Post('ventas')
   @ApiBody({
     schema: {
@@ -125,6 +136,10 @@ export class PosController {
 
   @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Agregar producto a una venta',
+    description: 'Agrega un producto y cantidad a una venta POS abierta.',
+  })
   @Post('ventas/:ventaPosId/items')
   @ApiBody({
     schema: {
@@ -139,7 +154,7 @@ export class PosController {
   @ApiParam({
     name: 'ventaPosId',
     type: String,
-    description: 'Pega el id principal devuelto por POST /pos/ventas/{ventaPosId}/items.',
+    description: 'Pega el id principal devuelto por POST /pos/ventas.',
   })
   agregarProducto(
     @Param('ventaPosId') ventaPosId: string,
@@ -156,6 +171,10 @@ export class PosController {
 
   @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cobrar venta POS',
+    description: 'Completa el cobro de una venta usando el método de pago indicado.',
+  })
   @Post('ventas/:ventaPosId/pagar')
   @ApiBody({
     schema: {
@@ -184,6 +203,10 @@ export class PosController {
 
   @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Listar ventas por fecha',
+    description: 'Devuelve las ventas POS registradas en la fecha indicada.',
+  })
   @ApiQuery({
     name: 'fecha',
     required: true,

@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EstadoOrden } from '../../generated/prisma/client';
+import { EstadoOrden, OrigenOrden, Rol } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomUUID } from 'node:crypto';
 
@@ -12,8 +12,9 @@ import { randomUUID } from 'node:crypto';
 export class OrdersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listarPedidos() {
+  async listarPedidos(origen?: OrigenOrden) {
     return this.prisma.orden.findMany({
+      where: origen ? { origen } : undefined,
       orderBy: { creadoEn: 'asc' },
       include: {
         items: {
@@ -31,7 +32,7 @@ export class OrdersService {
     });
   }
 
-  async cambiarEstado(ordenId: string, nuevoEstado: EstadoOrden) {
+  async cambiarEstado(ordenId: string, nuevoEstado: EstadoOrden, rol: Rol) {
     return this.prisma.$transaction(async (tx) => {
       const orden = await tx.orden.findUnique({
         where: { id: ordenId },
@@ -40,6 +41,10 @@ export class OrdersService {
 
       if (!orden) {
         throw new NotFoundException('No se encontró el pedido.');
+      }
+
+      if (rol === Rol.CAJERO && orden.origen !== OrigenOrden.WEB) {
+        throw new NotFoundException('No se encontró el pedido web.');
       }
 
       const transiciones: Record<EstadoOrden, EstadoOrden[]> = {
@@ -146,7 +151,7 @@ export class OrdersService {
           direccionEnvio: datos.direccionEnvio,
           referenciaEnvio: datos.referenciaEnvio,
           origen: 'REDES_SOCIALES',
-          estado: 'PAGADO',
+          estado: 'PENDIENTE',
           total: 0,
         },
       });

@@ -11,7 +11,10 @@ interface RequestWithUser {
 export class CajeroGuard implements CanActivate {
     canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
-    return request.user?.rol === Rol.CAJERO;
+    return (
+      request.user?.rol === Rol.ADMIN ||
+      request.user?.rol === Rol.CAJERO
+    );
   }
 }
 
