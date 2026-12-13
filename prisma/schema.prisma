@@ -196,7 +196,6 @@ model Orden {
   total           Decimal     @db.Decimal(10, 2)
   creadoEn        DateTime    @default(now()) @map("creado_en")
   actualizadoEn   DateTime    @updatedAt @map("actualizado_en")
-
   cliente Usuario?       @relation(fields: [clienteId], references: [id])
   items   DetalleOrden[]
 

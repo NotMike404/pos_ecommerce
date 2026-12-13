@@ -2,7 +2,7 @@ import { Controller, Post, Req, UseGuards, Body } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AdminGuard } from './guards/admin.guard';
-import { ApiBody } from '@nestjs/swagger';
+import { ApiBody, ApiOperation } from '@nestjs/swagger';
 import { ApiBearerAuth } from '@nestjs/swagger';
 
 type RequestWithUser = {
@@ -23,6 +23,10 @@ export class AuthController {
       required: ['email', 'password'],
     },
   })
+  @ApiOperation({
+    summary: 'Iniciar sesión',
+    description: 'Valida las credenciales y devuelve un token de acceso.',
+  })
   @UseGuards(AuthGuard('local'))
   @Post('login')
   iniciarSesion(@Req() req: RequestWithUser) {
@@ -40,6 +44,10 @@ export class AuthController {
       required: ['nombre', 'email', 'password'],
     },
   })
+    @ApiOperation({
+    summary: 'Registrar cliente',
+    description: 'Crea una cuenta nueva con el rol CLIENTE.',
+  })
   @Post('register')
   registrar(@Body() body: RegistrarClienteBody) {
     return this.authService.registrarCliente(body);
@@ -56,6 +64,10 @@ export class AuthController {
       },
       required: ['nombre', 'email', 'password', 'rol'],
     },
+  })
+  @ApiOperation({
+    summary: 'Crear cuenta interna',
+    description: 'Permite a un administrador crear una cuenta ADMIN o CAJERO.',
   })
   @ApiBearerAuth()
   @UseGuards(AuthGuard('jwt'), AdminGuard)
