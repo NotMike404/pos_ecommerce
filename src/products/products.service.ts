@@ -19,6 +19,17 @@ import { PrismaService } from '../prisma/prisma.service';
 export class ProductsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  listarCategorias() {
+    return this.prisma.categoria.findMany({
+      select: {
+        id: true,
+        nombre: true,
+        descripcion: true,
+      },
+      orderBy: { nombre: 'asc' },
+    });
+  }
+
   async listarProductos(categoriaId?: string) {
     const filtro = categoriaId
       ? { activo: true, categoriaId, stock: { gt: 0 } }

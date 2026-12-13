@@ -46,22 +46,22 @@ export class OrdersController {
     return this.ordersService.listarPedidos();
   }
 
-  @UseGuards(AuthGuard('jwt'), AdminGuard)
+  @UseGuards(AuthGuard('jwt'), CajeroGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Listar pedidos web',
-    description: 'Permite a administración y caja consultar pedidos del carrito web.',
+    description: 'Permite a caja y administración consultar pedidos del carrito web.',
   })
   @Get('web')
   listarPedidosWeb() {
     return this.ordersService.listarPedidos(OrigenOrden.WEB);
   }
 
-  @UseGuards(AuthGuard('jwt'), CajeroGuard)
+  @UseGuards(AuthGuard('jwt'), AdminGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Crear pedido de redes sociales',
-    description: 'Registra un pedido recibido por redes con datos del cliente y sus productos.',
+    description: 'Registra un pedido recibido por redes sociales. Requiere administrador.',
   })
   @Post('social')
   @ApiBody({
